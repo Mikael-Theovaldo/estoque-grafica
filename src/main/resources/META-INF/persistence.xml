@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<persistence xmlns="https://jakarta.ee/xml/ns/persistence" version="3.0">
+  <persistence-unit name="estoquePU" transaction-type="RESOURCE_LOCAL">
+    <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
+    <class>br.com.estoquegrafica.model.Material</class>
+    <class>br.com.estoquegrafica.model.EntradaEstoque</class>
+    <class>br.com.estoquegrafica.model.PacoteEstoque</class>
+    <class>br.com.estoquegrafica.model.SaidaEstoque</class>
+    <class>br.com.estoquegrafica.model.ItemSaida</class>
+    <class>br.com.estoquegrafica.model.EntidadeBase</class>
+    <class>br.com.estoquegrafica.model.Movimentacao</class>
+    <exclude-unlisted-classes>true</exclude-unlisted-classes>
+    <properties>
+      <property name="jakarta.persistence.jdbc.driver" value="org.postgresql.Driver"/>
+      <!-- url, usuario e senha sao definidos em DatabaseConfig -->
+      <property name="hibernate.hbm2ddl.auto" value="update"/>
+      <property name="hibernate.jdbc.batch_size" value="50"/>
+    </properties>
+  </persistence-unit>
+</persistence>

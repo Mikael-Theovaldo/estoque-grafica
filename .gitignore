@@ -1,0 +1,8 @@
+target/
+*.log
+*.log.*
+database.properties
+*.sql.bak
+estoque-*.sql
+.idea/
+*.iml

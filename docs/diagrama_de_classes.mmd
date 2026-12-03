@@ -1,0 +1,56 @@
+classDiagram
+  direction LR
+  class EntidadeBase {
+    <<abstract>>
+    -Long id
+    -long versao
+  }
+  class Movimentacao {
+    <<abstract>>
+    -String emissor
+    -LocalDateTime dataHora
+    -String observacoes
+    +getResumo()* String
+  }
+  class Material {
+    -String nome
+    -String tipo
+    -boolean ferramentaMaquina
+    -boolean ativo
+  }
+  class EntradaEstoque {
+    -int quantidadePacotes
+    -int unidadesPorPacote
+    -String recebedor
+  }
+  class SaidaEstoque {
+    -int pacotesFechados
+    -int unidadesRetiradas
+    -String retirante
+    -String finalidade
+    -SituacaoSaida situacaoPacote
+  }
+  class PacoteEstoque {
+    -int quantidadeOriginal
+    -int quantidadeAtual
+    -StatusPacote status
+    +abrir()
+    +fechar()
+    +retirarUnidades(int)
+    +baixarFechado()
+  }
+  class ItemSaida {
+    -int unidadesRetiradas
+    -int pacotesRetirados
+  }
+  EntidadeBase <|-- Material
+  EntidadeBase <|-- Movimentacao
+  EntidadeBase <|-- PacoteEstoque
+  EntidadeBase <|-- ItemSaida
+  Movimentacao <|-- EntradaEstoque
+  Movimentacao <|-- SaidaEstoque
+  Material "1" <-- "*" Movimentacao
+  Material "1" <-- "*" PacoteEstoque
+  EntradaEstoque "1" <-- "*" PacoteEstoque
+  SaidaEstoque "1" *-- "*" ItemSaida
+  PacoteEstoque "1" <-- "*" ItemSaida

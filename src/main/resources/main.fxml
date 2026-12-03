@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<!-- Unico FXML do projeto: todas as telas ficam empilhadas no StackPane central. -->
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="br.com.estoquegrafica.controller.MainController" styleClass="raiz">
+<top><HBox styleClass="cabecalho" alignment="CENTER_LEFT" spacing="16"><Label text="▦  Estoque Gráfica" styleClass="marca" minWidth="224"/><Label fx:id="tituloTela" styleClass="titulo-tela"/></HBox></top>
+<left><VBox styleClass="menu" prefWidth="240" minWidth="240" spacing="4"><Button fx:id="menuPainel" text="⌂  Painel" onAction="#abrirPainel" styleClass="item-menu" maxWidth="Infinity"/><Button fx:id="menuEntrada" text="＋  Nova entrada" onAction="#abrirEntrada" styleClass="item-menu" maxWidth="Infinity"/><Button fx:id="menuHistEntrada" text="≡  Histórico de entradas" onAction="#abrirHistEntrada" styleClass="item-menu" maxWidth="Infinity"/><Button fx:id="menuEstoque" text="▣  Em estoque" onAction="#abrirEstoque" styleClass="item-menu" maxWidth="Infinity"/><Button fx:id="menuSaida" text="－  Nova saída" onAction="#abrirSaida" styleClass="item-menu" maxWidth="Infinity"/><Button fx:id="menuHistSaida" text="☰  Histórico de saídas" onAction="#abrirHistSaida" styleClass="item-menu" maxWidth="Infinity"/></VBox></left>
+<center><StackPane>
+<ScrollPane styleClass="tela" fx:id="telaPainel" fitToWidth="true" fitToHeight="true"><VBox spacing="14" styleClass="conteudo">
+<HBox spacing="14"><VBox styleClass="indicador" HBox.hgrow="ALWAYS"><Label text="Materiais com estoque"/><Label fx:id="indMateriais" text="—" styleClass="numero"/></VBox><VBox styleClass="indicador" HBox.hgrow="ALWAYS"><Label text="Pacotes fechados"/><Label fx:id="indFechados" text="—" styleClass="numero"/></VBox><VBox styleClass="indicador" HBox.hgrow="ALWAYS"><Label text="Pacotes abertos"/><Label fx:id="indAbertos" text="—" styleClass="numero"/></VBox></HBox>
+<FlowPane hgap="12" vgap="12"><Button text="＋  Nova entrada" styleClass="atalho" onAction="#abrirEntrada" wrapText="true"/><Button text="≡  Histórico de entradas" styleClass="atalho" onAction="#abrirHistEntrada" wrapText="true"/><Button text="▣  Materiais em estoque" styleClass="atalho" onAction="#abrirEstoque" wrapText="true"/><Button text="－  Nova saída" styleClass="atalho" onAction="#abrirSaida" wrapText="true"/><Button text="☰  Histórico de saídas" styleClass="atalho" onAction="#abrirHistSaida" wrapText="true"/></FlowPane>
+<Label text="Relatório de consumo por material" styleClass="secao"/>
+<FlowPane hgap="10" vgap="8" rowValignment="CENTER"><Label text="De"/><TextField fx:id="relDe" prefWidth="120"/><Label text="Até"/><TextField fx:id="relAte" prefWidth="120"/><Button text="Gerar relatório" styleClass="primario" onAction="#gerarRelatorio"/><Button text="Cópia de segurança" onAction="#fazerBackup"/></FlowPane>
+<TableView fx:id="tabelaConsumo" VBox.vgrow="ALWAYS" minHeight="260"/>
+</VBox></ScrollPane>
+<ScrollPane styleClass="tela" fx:id="telaEntrada" fitToWidth="true" fitToHeight="true"><VBox spacing="14" styleClass="conteudo">
+<VBox fx:id="formEntrada" spacing="14">
+<GridPane hgap="24" vgap="14" styleClass="cartao">
+<columnConstraints><ColumnConstraints percentWidth="50"/><ColumnConstraints percentWidth="50"/></columnConstraints>
+<VBox styleClass="campo" GridPane.rowIndex="0" GridPane.columnIndex="0"><Label text="Material *"/><ComboBox fx:id="entMaterial" editable="true" promptText="Selecione ou digite um novo" maxWidth="Infinity"/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="1" GridPane.columnIndex="0"><Label text="Tipo *"/><ComboBox fx:id="entTipo" editable="true" promptText="Papel, Bobina, Encadernação..." maxWidth="Infinity"/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="2" GridPane.columnIndex="0"><Label text="Pacotes recebidos *"/><TextField fx:id="entPacotes" promptText=""/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="3" GridPane.columnIndex="0"><Label text="Unidades por pacote * (folhas, cm, peças)"/><TextField fx:id="entUnidades" promptText=""/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="4" GridPane.columnIndex="0"><Label text="Classificação"/><CheckBox fx:id="entFerramenta" text="É ferramenta/máquina"/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="0" GridPane.columnIndex="1"><Label text="Data do recebimento *"/><TextField fx:id="entData" promptText="dd/mm/aaaa"/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="1" GridPane.columnIndex="1"><Label text="Hora do recebimento *"/><TextField fx:id="entHora" promptText="hh:mm"/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="2" GridPane.columnIndex="1"><Label text="Recebedor/assinante *"/><TextField fx:id="entRecebedor" promptText=""/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="3" GridPane.columnIndex="1"><Label text="Emissor *"/><TextField fx:id="entEmissor" promptText=""/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="4" GridPane.columnIndex="1"><Label text="Observações"/><TextArea fx:id="entObs" prefRowCount="3" wrapText="true"/></VBox>
+</GridPane>
+<HBox spacing="10" alignment="CENTER_RIGHT"><Button text="Cancelar e limpar" onAction="#limparEntrada"/><Button text="✔  Confirmar entrada" styleClass="primario" onAction="#confirmarEntrada"/></HBox>
+</VBox>
+</VBox></ScrollPane>
+<ScrollPane styleClass="tela" fx:id="telaHistEntrada" fitToWidth="true" fitToHeight="true"><VBox spacing="14" styleClass="conteudo">
+<FlowPane hgap="10" vgap="8" rowValignment="CENTER"><TextField fx:id="heNome" promptText="Nome do material" onAction="#filtrarEntradas"/><ComboBox fx:id="heTipo" prefWidth="170"/><DatePicker fx:id="heDe" promptText="De" prefWidth="140"/><DatePicker fx:id="heAte" promptText="Até" prefWidth="140"/><Button text="Filtrar" styleClass="primario" onAction="#filtrarEntradas"/><Button text="Limpar" onAction="#limparFiltroEntradas"/></FlowPane><TableView fx:id="tabelaEntradas" VBox.vgrow="ALWAYS" minHeight="260"/><HBox spacing="10" alignment="CENTER_LEFT"><Button fx:id="heAnterior" text="◀ Anterior" onAction="#entradasAnterior"/><Button fx:id="heProxima" text="Próxima ▶" onAction="#entradasProxima"/><Label fx:id="hePagina"/></HBox>
+</VBox></ScrollPane>
+<ScrollPane styleClass="tela" fx:id="telaEstoque" fitToWidth="true" fitToHeight="true"><VBox spacing="14" styleClass="conteudo">
+<FlowPane hgap="10" vgap="8" rowValignment="CENTER"><TextField fx:id="esNome" promptText="Nome do material" onAction="#filtrarEstoque"/><ComboBox fx:id="esTipo" prefWidth="170"/><CheckBox fx:id="esZerados" text="Incluir sem estoque"/><Button text="Filtrar" styleClass="primario" onAction="#filtrarEstoque"/><Button text="Novo material" onAction="#cadastrarMaterial"/></FlowPane><TableView fx:id="tabelaEstoque" VBox.vgrow="ALWAYS" minHeight="260"/><HBox spacing="10" alignment="CENTER_LEFT"><Button fx:id="esAnterior" text="◀ Anterior" onAction="#estoqueAnterior"/><Button fx:id="esProxima" text="Próxima ▶" onAction="#estoqueProxima"/><Label fx:id="esPagina"/></HBox>
+</VBox></ScrollPane>
+<ScrollPane styleClass="tela" fx:id="telaSaida" fitToWidth="true" fitToHeight="true"><VBox spacing="14" styleClass="conteudo">
+<VBox fx:id="formSaida" spacing="14">
+<Label fx:id="saiDisponivel" styleClass="aviso" wrapText="true" maxWidth="Infinity"/>
+<GridPane hgap="24" vgap="14" styleClass="cartao">
+<columnConstraints><ColumnConstraints percentWidth="50"/><ColumnConstraints percentWidth="50"/></columnConstraints>
+<VBox styleClass="campo" GridPane.rowIndex="0" GridPane.columnIndex="0"><Label text="Material *"/><ComboBox fx:id="saiMaterial" promptText="Selecione um material em estoque" maxWidth="Infinity"/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="1" GridPane.columnIndex="0"><Label text="Tipo"/><TextField fx:id="saiTipo" editable="false" focusTraversable="false"/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="2" GridPane.columnIndex="0"><Label text="Pacotes fechados *"/><CheckBox fx:id="saiFechado" text="Retirar pacote(s) fechado(s)"/><TextField fx:id="saiPacotes" promptText="Quantidade de pacotes"/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="3" GridPane.columnIndex="0"><Label text="Pacote aberto *"/><CheckBox fx:id="saiAberto" text="Retirar unidades de pacote aberto"/><TextField fx:id="saiUnidades" promptText="Quantidade de unidades"/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="4" GridPane.columnIndex="0"><Label text="De qual pacote aberto"/><ComboBox fx:id="saiPacoteAberto" promptText="Automático (mais antigo primeiro)" maxWidth="Infinity"/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="0" GridPane.columnIndex="1"><Label text="Data da retirada *"/><TextField fx:id="saiData" promptText="dd/mm/aaaa"/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="1" GridPane.columnIndex="1"><Label text="Hora da retirada *"/><TextField fx:id="saiHora" promptText="hh:mm"/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="2" GridPane.columnIndex="1"><Label text="Retirante *"/><TextField fx:id="saiRetirante" promptText=""/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="3" GridPane.columnIndex="1"><Label text="Emissor *"/><TextField fx:id="saiEmissor" promptText=""/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="4" GridPane.columnIndex="1"><Label text="Finalidade *"/><TextArea fx:id="saiFinalidade" prefRowCount="3" wrapText="true"/></VBox>
+<VBox styleClass="campo" GridPane.rowIndex="5" GridPane.columnIndex="0" GridPane.columnSpan="2"><Label text="Observações *"/><TextArea fx:id="saiObs" prefRowCount="3" wrapText="true"/></VBox>
+</GridPane>
+<HBox spacing="10" alignment="CENTER_RIGHT"><Button text="Cancelar e limpar" onAction="#limparSaida"/><Button text="✔  Confirmar saída" styleClass="primario" onAction="#confirmarSaida"/></HBox>
+</VBox>
+</VBox></ScrollPane>
+<ScrollPane styleClass="tela" fx:id="telaHistSaida" fitToWidth="true" fitToHeight="true"><VBox spacing="14" styleClass="conteudo">
+<FlowPane hgap="10" vgap="8" rowValignment="CENTER"><TextField fx:id="hsNome" promptText="Nome do material" onAction="#filtrarSaidas"/><ComboBox fx:id="hsTipo" prefWidth="170"/><TextField fx:id="hsRetirante" promptText="Retirante" onAction="#filtrarSaidas"/><DatePicker fx:id="hsDe" promptText="De" prefWidth="140"/><DatePicker fx:id="hsAte" promptText="Até" prefWidth="140"/><Button text="Filtrar" styleClass="primario" onAction="#filtrarSaidas"/><Button text="Limpar" onAction="#limparFiltroSaidas"/></FlowPane><TableView fx:id="tabelaSaidas" VBox.vgrow="ALWAYS" minHeight="260"/><HBox spacing="10" alignment="CENTER_LEFT"><Button fx:id="hsAnterior" text="◀ Anterior" onAction="#saidasAnterior"/><Button fx:id="hsProxima" text="Próxima ▶" onAction="#saidasProxima"/><Label fx:id="hsPagina"/></HBox>
+</VBox></ScrollPane>
+</StackPane></center>
+</BorderPane>
