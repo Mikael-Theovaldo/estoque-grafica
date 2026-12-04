@@ -23,7 +23,7 @@ final class Modais {
         return d;
     }
 
-    /** Pares rótulo/valor somente para leitura. */
+    /** Pares rótulo/valor somente para leitura. mostrá apenas o rótulo */
     static GridPane campos(Object... pares) {
         GridPane g = new GridPane();
         g.getStyleClass().add("detalhes");
