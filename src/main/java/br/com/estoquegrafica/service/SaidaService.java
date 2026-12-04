@@ -6,11 +6,14 @@ import br.com.estoquegrafica.repository.*;
 import jakarta.persistence.LockModeType;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class SaidaService {
     private final MaterialRepository materiais = new MaterialRepository();
     private final SaidaRepository saidas = new SaidaRepository();
+    private final EntradaRepository entradas = new EntradaRepository();
     private final PacoteEstoqueRepository pacotes = new PacoteEstoqueRepository();
 
     /**
@@ -122,5 +125,34 @@ public class SaidaService {
     public List<ConsumoMaterial> consumo(java.time.LocalDate de, java.time.LocalDate ate) {
         return JPAUtil.consultar(em ->
                 saidas.consumoPorMaterial(em, de.atStartOfDay(), ate.plusDays(1).atStartOfDay()));
+    }
+
+    public List<RelatorioGeral> geral(java.time.LocalDate de, java.time.LocalDate ate) {
+        return JPAUtil.consultar(em -> {
+            LocalDateTime inicio = de.atStartOfDay();
+            LocalDateTime fim = ate.plusDays(1).atStartOfDay();
+            List<ConsumoMaterial> recebimentos = entradas.entradasPorMaterial(em, inicio, fim);
+            List<ConsumoMaterial> retiradas = saidas.consumoPorMaterial(em, inicio, fim);
+            Map<String, RelatorioGeral> combinado = new LinkedHashMap<>();
+            for (ConsumoMaterial entrada : recebimentos) {
+                String chave = entrada.material() + "\u0000" + entrada.tipo();
+                combinado.put(chave, new RelatorioGeral(entrada.material(), entrada.tipo(), entrada.saidas(), 0L,
+                        entrada.pacotes(), entrada.unidades(), 0L, 0L));
+            }
+            for (ConsumoMaterial saida : retiradas) {
+                String chave = saida.material() + "\u0000" + saida.tipo();
+                RelatorioGeral atual = combinado.get(chave);
+                if (atual == null) {
+                    combinado.put(chave, new RelatorioGeral(saida.material(), saida.tipo(), 0L, saida.saidas(),
+                            0L, 0L, saida.pacotes(), saida.unidades()));
+                } else {
+                    combinado.put(chave, new RelatorioGeral(atual.material(), atual.tipo(), atual.entradas(), saida.saidas(),
+                            atual.pacotesRecebidos(), atual.unidadesRecebidas(), saida.pacotes(), saida.unidades()));
+                }
+            }
+            return combinado.values().stream()
+                    .sorted(java.util.Comparator.comparing(RelatorioGeral::material,
+                            String.CASE_INSENSITIVE_ORDER)).toList();
+        });
     }
 }

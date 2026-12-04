@@ -34,7 +34,7 @@ public class MainController {
     @FXML private Label indMateriais, indFechados, indAbertos;
     @FXML private TextField relDe, relAte;
     @FXML private ComboBox<String> relTipo, relFormato;
-    @FXML private TableView<ConsumoMaterial> tabelaConsumo;
+    @FXML private TableView<RelatorioGeral> tabelaConsumo;
 
     // entrada
     @FXML private Node formEntrada, formSaida;
@@ -84,7 +84,7 @@ public class MainController {
     private void initialize() {
         configurarTabelas();
         configurarFormularios();
-        relTipo.getItems().setAll("Saídas", "Entradas");
+        relTipo.getItems().setAll("Todos", "Saídas", "Entradas");
         relTipo.setValue("Saídas");
         relFormato.getItems().setAll("CSV", "TXT", "PDF", "Word");
         relFormato.setValue("CSV");
@@ -208,11 +208,14 @@ public class MainController {
 
         Tabelas.preparar(tabelaConsumo, "Clique em \"Gerar relatório\".");
         tabelaConsumo.getColumns().setAll(List.of(
-                Tabelas.coluna("Material", 240, ConsumoMaterial::material),
-                Tabelas.coluna("Tipo", 140, ConsumoMaterial::tipo),
-                Tabelas.coluna("Nº de saídas", 100, ConsumoMaterial::saidas),
-                Tabelas.coluna("Pacotes fechados", 120, ConsumoMaterial::pacotes),
-                Tabelas.coluna("Unidades avulsas", 120, ConsumoMaterial::unidades)));
+                Tabelas.coluna("Material", 240, RelatorioGeral::material),
+                Tabelas.coluna("Tipo", 140, RelatorioGeral::tipo),
+                Tabelas.coluna("Entradas", 90, RelatorioGeral::entradas),
+                Tabelas.coluna("Saídas", 90, RelatorioGeral::saidas),
+                Tabelas.coluna("Pac. recebidos", 130, RelatorioGeral::pacotesRecebidos),
+                Tabelas.coluna("Un. recebidas", 130, RelatorioGeral::unidadesRecebidas),
+                Tabelas.coluna("Pac. retirados", 130, RelatorioGeral::pacotesRetirados),
+                Tabelas.coluna("Un. retiradas", 130, RelatorioGeral::unidadesRetiradas)));
     }
 
     private void configurarFormularios() {
@@ -453,31 +456,53 @@ public class MainController {
             if (de.isAfter(ate)) {
                 throw new RegraNegocioException("A data inicial não pode ser posterior à final.");
             }
-            boolean entradas = "Entradas".equals(relTipo.getValue());
-            tabelaConsumo.setPlaceholder(new Label(entradas ? "Nenhuma entrada no período." : "Nenhuma saída no período."));
-            if (entradas) {
-                cabecalhoRelatorio = List.of("Material", "Tipo", "Nº de entradas", "Pacotes recebidos", "Unidades por pacote");
+            String tipoRelatorio = relTipo.getValue();
+            boolean entradas = "Entradas".equals(tipoRelatorio);
+            boolean todos = "Todos".equals(tipoRelatorio);
+            tabelaConsumo.setPlaceholder(new Label(todos ? "Nenhum movimento no período." : entradas ? "Nenhuma entrada no período." : "Nenhuma saída no período."));
+            if (todos) {
+                cabecalhoRelatorio = List.of("Material", "Tipo", "Entradas", "Saídas", "Pac. recebidos", "Un. recebidas", "Pac. retirados", "Un. retiradas");
+                Tarefas.executar(tabelaConsumo, () -> saidaService.geral(de, ate), linhas -> {
+                    tabelaConsumo.getColumns().setAll(List.of(
+                            Tabelas.coluna("Material", 220, RelatorioGeral::material),
+                            Tabelas.coluna("Tipo", 120, RelatorioGeral::tipo),
+                            Tabelas.coluna("Entradas", 90, RelatorioGeral::entradas),
+                            Tabelas.coluna("Saídas", 90, RelatorioGeral::saidas),
+                            Tabelas.coluna("Pac. recebidos", 130, RelatorioGeral::pacotesRecebidos),
+                            Tabelas.coluna("Un. recebidas", 130, RelatorioGeral::unidadesRecebidas),
+                            Tabelas.coluna("Pac. retirados", 130, RelatorioGeral::pacotesRetirados),
+                            Tabelas.coluna("Un. retiradas", 130, RelatorioGeral::unidadesRetiradas)));
+                    tabelaConsumo.getItems().setAll(linhas);
+                    linhasRelatorio = linhas.stream().map(l -> List.of(
+                            l.material(), l.tipo(), String.valueOf(l.entradas()), String.valueOf(l.saidas()),
+                            String.valueOf(l.pacotesRecebidos()), String.valueOf(l.unidadesRecebidas()),
+                            String.valueOf(l.pacotesRetirados()), String.valueOf(l.unidadesRetiradas()))).toList();
+                });
+            } else if (entradas) {
+                cabecalhoRelatorio = List.of("Material", "Tipo", "Nº entradas", "Pac. recebidos", "Un. por pacote");
                 Tarefas.executar(tabelaConsumo, () -> entradaService.entradasPorMaterial(de, ate), linhas -> {
                     tabelaConsumo.getColumns().setAll(List.of(
-                            Tabelas.coluna("Material", 240, ConsumoMaterial::material),
-                            Tabelas.coluna("Tipo", 140, ConsumoMaterial::tipo),
-                            Tabelas.coluna("Nº de entradas", 120, ConsumoMaterial::saidas),
-                            Tabelas.coluna("Pacotes recebidos", 130, ConsumoMaterial::pacotes),
-                            Tabelas.coluna("Unidades por pacote", 150, ConsumoMaterial::unidades)));
-                    tabelaConsumo.getItems().setAll(linhas);
-                    prepararLinhasRelatorio(linhas);
+                            Tabelas.coluna("Material", 240, RelatorioGeral::material),
+                            Tabelas.coluna("Tipo", 140, RelatorioGeral::tipo),
+                            Tabelas.coluna("Nº entradas", 120, RelatorioGeral::entradas),
+                            Tabelas.coluna("Pac. recebidos", 130, RelatorioGeral::pacotesRecebidos),
+                            Tabelas.coluna("Un. por pacote", 150, RelatorioGeral::unidadesRecebidas)));
+                    tabelaConsumo.getItems().setAll(linhas.stream().map(l -> new RelatorioGeral(
+                            l.material(), l.tipo(), l.saidas(), 0L, l.pacotes(), l.unidades(), 0L, 0L)).toList());
+                    prepararLinhasRelatorioEntrada(linhas);
                 });
             } else {
-                cabecalhoRelatorio = List.of("Material", "Tipo", "Nº de saídas", "Pacotes fechados", "Unidades avulsas");
+                cabecalhoRelatorio = List.of("Material", "Tipo", "Nº saídas", "Pac. fechados", "Un. avulsas");
                 Tarefas.executar(tabelaConsumo, () -> saidaService.consumo(de, ate), linhas -> {
                     tabelaConsumo.getColumns().setAll(List.of(
-                            Tabelas.coluna("Material", 240, ConsumoMaterial::material),
-                            Tabelas.coluna("Tipo", 140, ConsumoMaterial::tipo),
-                            Tabelas.coluna("Nº de saídas", 100, ConsumoMaterial::saidas),
-                            Tabelas.coluna("Pacotes fechados", 120, ConsumoMaterial::pacotes),
-                            Tabelas.coluna("Unidades avulsas", 120, ConsumoMaterial::unidades)));
-                    tabelaConsumo.getItems().setAll(linhas);
-                    prepararLinhasRelatorio(linhas);
+                            Tabelas.coluna("Material", 240, RelatorioGeral::material),
+                            Tabelas.coluna("Tipo", 140, RelatorioGeral::tipo),
+                            Tabelas.coluna("Nº saídas", 100, RelatorioGeral::saidas),
+                            Tabelas.coluna("Pac. fechados", 120, RelatorioGeral::pacotesRetirados),
+                            Tabelas.coluna("Un. avulsas", 120, RelatorioGeral::unidadesRetiradas)));
+                    tabelaConsumo.getItems().setAll(linhas.stream().map(l -> new RelatorioGeral(
+                            l.material(), l.tipo(), 0L, l.saidas(), 0L, 0L, l.pacotes(), l.unidades())).toList());
+                    prepararLinhasRelatorioSaida(linhas);
                 });
             }
         } catch (RegraNegocioException e) {
@@ -485,7 +510,13 @@ public class MainController {
         }
     }
 
-    private void prepararLinhasRelatorio(List<ConsumoMaterial> linhas) {
+    private void prepararLinhasRelatorioEntrada(List<ConsumoMaterial> linhas) {
+        linhasRelatorio = linhas.stream().map(l -> List.of(
+                l.material(), l.tipo(), String.valueOf(l.saidas()),
+                String.valueOf(l.pacotes()), String.valueOf(l.unidades()))).toList();
+    }
+
+    private void prepararLinhasRelatorioSaida(List<ConsumoMaterial> linhas) {
         linhasRelatorio = linhas.stream().map(l -> List.of(
                 l.material(), l.tipo(), String.valueOf(l.saidas()),
                 String.valueOf(l.pacotes()), String.valueOf(l.unidades()))).toList();
@@ -511,17 +542,29 @@ public class MainController {
         String extensao = formato;
         FileChooser escolha = new FileChooser();
         escolha.setTitle("Exportar relatório");
-        escolha.setInitialFileName(("Entradas".equals(relTipo.getValue()) ? "entradas-" : "saidas-") + LocalDate.now() + "." + extensao);
+        String prefixo = switch (relTipo.getValue()) {
+            case "Entradas" -> "entradas-";
+            case "Todos" -> "geral-";
+            default -> "saidas-";
+        };
+        escolha.setInitialFileName(prefixo + LocalDate.now() + "." + extensao);
         escolha.getExtensionFilters().add(new FileChooser.ExtensionFilter(descricao, "*." + extensao));
         java.io.File destino = escolha.showSaveDialog(tituloTela.getScene().getWindow());
         if (destino == null) return;
         RelatorioExportador exportador = new RelatorioExportador();
+        String titulo = switch (relTipo.getValue()) {
+            case "Entradas" -> "Relatório de entradas";
+            case "Todos" -> "Relatório geral de entradas e saídas";
+            default -> "Relatório de saídas";
+        };
+        String periodo = "Período: " + relDe.getText() + " a " + relAte.getText()
+                + " — " + linhasRelatorio.size() + " registro(s)";
         try {
             switch (formato) {
                 case "csv" -> exportador.csv(destino.toPath(), cabecalhoRelatorio, linhasRelatorio);
-                case "txt" -> exportador.txt(destino.toPath(), cabecalhoRelatorio, linhasRelatorio);
-                case "pdf" -> exportador.pdf(destino.toPath(), cabecalhoRelatorio, linhasRelatorio);
-                default -> exportador.rtf(destino.toPath(), cabecalhoRelatorio, linhasRelatorio);
+                case "txt" -> exportador.txt(destino.toPath(), cabecalhoRelatorio, linhasRelatorio, titulo, periodo);
+                case "pdf" -> exportador.pdf(destino.toPath(), cabecalhoRelatorio, linhasRelatorio, titulo, periodo);
+                default -> exportador.rtf(destino.toPath(), cabecalhoRelatorio, linhasRelatorio, titulo, periodo);
             }
             AlertUtil.sucesso("Relatório exportado em " + formato.toUpperCase() + ".");
         } catch (java.io.IOException e) {
