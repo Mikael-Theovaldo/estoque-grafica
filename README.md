@@ -95,6 +95,38 @@ paginação e detalhes; estoque com abrir/fechar pacote individual; saída de pa
 unidades de pacotes abertos; cadastro, edição e exclusão/inativação de materiais; relatório de
 consumo por período; cópia de segurança; log em `estoque.log`.
 
+## Telas da interface
+
+### Painel de controle
+Indicadores de materiais em estoque, pacotes fechados e abertos, atalhos rápidos, relatório de consumo por período, exportação e cópia de segurança.
+
+![Painel de controle](docs/images/Painel.png)
+
+### Materiais em estoque
+Consulta de saldo por material e tipo, com visualização de pacotes fechados, pacotes abertos, unidades restantes e cadastro de novo material.
+
+![Materiais em estoque](docs/images/Estoque.png)
+
+### Nova entrada no estoque
+Registro de entradas com material, tipo, pacotes recebidos, unidades por pacote, data/hora, recebedor, emissor e observações.
+
+![Nova entrada no estoque](docs/images/Nova_Entrada.png)
+
+### Histórico de entradas
+Listagem paginada das entradas registradas com filtros por nome do material, tipo, recebedor e intervalo de datas.
+
+![Histórico de entradas](docs/images/Historico_Entradas.png)
+
+### Nova saída do estoque
+Saída de pacotes fechados e/ou unidades de pacotes abertos, seleção de pacote aberto, retirante, emissor, finalidade e observações.
+
+![Nova saída do estoque](docs/images/Nova_Saida.png)
+
+### Histórico de saídas
+Listagem paginada das saídas registradas com filtros por material, tipo, retirante e período.
+
+![Histórico de saídas](docs/images/Historico_Saidas.png)
+
 ## Requisitos da disciplina (POO II)
 | Requisito | Onde |
 |---|---|
