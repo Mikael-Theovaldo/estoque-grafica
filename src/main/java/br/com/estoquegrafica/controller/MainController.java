@@ -33,12 +33,12 @@ public class MainController {
     // painel
     @FXML private Label indMateriais, indFechados, indAbertos;
     @FXML private TextField relDe, relAte;
+    @FXML private ComboBox<String> relTipo, relFormato;
     @FXML private TableView<ConsumoMaterial> tabelaConsumo;
 
     // entrada
     @FXML private Node formEntrada, formSaida;
     @FXML private ComboBox<String> entMaterial, entTipo;
-    @FXML private CheckBox entFerramenta;
     @FXML private TextField entPacotes, entUnidades, entData, entHora, entRecebedor, entEmissor;
     @FXML private TextArea entObs;
 
@@ -76,12 +76,18 @@ public class MainController {
 
     private int paginaEntradas, paginaEstoque, paginaSaidas;
     private String chaveEntrada = UUID.randomUUID().toString();
+    private List<String> cabecalhoRelatorio = List.of();
+    private List<List<String>> linhasRelatorio = List.of();
     private String chaveSaida = UUID.randomUUID().toString();
 
     @FXML
     private void initialize() {
         configurarTabelas();
         configurarFormularios();
+        relTipo.getItems().setAll("Saídas", "Entradas");
+        relTipo.setValue("Saídas");
+        relFormato.getItems().setAll("CSV", "TXT", "PDF", "Word");
+        relFormato.setValue("CSV");
         relDe.setText(DateTimeUtil.DATA.format(LocalDate.now().withDayOfMonth(1)));
         relAte.setText(DateTimeUtil.DATA.format(LocalDate.now()));
         limparEntrada();
@@ -186,8 +192,7 @@ public class MainController {
                 Tabelas.coluna("Tipo", 140, LinhaEstoque::tipo),
                 Tabelas.coluna("Pacotes fechados", 120, LinhaEstoque::fechados),
                 Tabelas.coluna("Pacotes abertos", 120, l -> l.abertos() == null ? 0 : l.abertos()),
-                Tabelas.coluna("Unidades restantes", 130, LinhaEstoque::unidadesTotais),
-                Tabelas.coluna("Ferramenta/máquina", 140, l -> l.ferramentaMaquina() ? "Sim" : "Não")));
+                Tabelas.coluna("Unidades restantes", 130, LinhaEstoque::unidadesTotais)));
         Tabelas.aoAbrir(tabelaEstoque, l -> detalharMaterial(l.materialId()));
 
         Tabelas.preparar(tabelaSaidas, "Nenhuma saída encontrada.");
@@ -220,11 +225,9 @@ public class MainController {
             boolean existente = nome != null && entMaterial.getItems().stream()
                     .anyMatch(n -> Material.chaveDe(n).equals(Material.chaveDe(nome)));
             entTipo.setDisable(existente);
-            entFerramenta.setDisable(existente);
             if (existente) {
                 Tarefas.executar(null, () -> materialService.porNome(nome), achado -> achado.ifPresent(m -> {
                     entTipo.getEditor().setText(m.getTipo());
-                    entFerramenta.setSelected(m.isFerramentaMaquina());
                 }));
             }
         });
@@ -249,7 +252,7 @@ public class MainController {
     @FXML private void confirmarEntrada() {
         try {
             NovaEntrada dados = new NovaEntrada(entMaterial.getEditor().getText(), entTipo.getEditor().getText(),
-                    entFerramenta.isSelected(), numero(entPacotes, "Pacotes"), numero(entUnidades, "Unidades por pacote"),
+                    numero(entPacotes, "Pacotes"), numero(entUnidades, "Unidades por pacote"),
                     DateTimeUtil.combinar(entData.getText(), entHora.getText()), entRecebedor.getText(),
                     entEmissor.getText(), entObs.getText(), chaveEntrada);
             Tarefas.executar(formEntrada, () -> entradaService.registrar(dados), entrada -> {
@@ -267,7 +270,6 @@ public class MainController {
         entMaterial.getEditor().clear();
         entTipo.setValue(null);
         entTipo.getEditor().clear();
-        entFerramenta.setSelected(false);
         for (TextInputControl c : List.of(entPacotes, entUnidades, entRecebedor, entEmissor, entObs)) {
             c.clear();
         }
@@ -311,9 +313,15 @@ public class MainController {
             int pacotes = saiFechado.isSelected() ? numero(saiPacotes, "Pacotes") : 0;
             int unidades = saiAberto.isSelected() ? numero(saiUnidades, "Unidades") : 0;
             PacoteEstoque escolhido = saiAberto.isSelected() ? saiPacoteAberto.getValue() : null;
+            String textoData = saiData.getText() == null ? "" : saiData.getText().trim();
+            String textoHora = saiHora.getText() == null ? "" : saiHora.getText().trim();
+            if (textoData.isBlank() != textoHora.isBlank()) {
+                throw new RegraNegocioException("Informe data e hora juntos, ou deixe ambos em branco.");
+            }
+            LocalDateTime dataHora = textoData.isBlank() ? null
+                    : DateTimeUtil.combinar(textoData, textoHora);
             NovaSaida dados = new NovaSaida(saiMaterial.getValue().getId(), pacotes, unidades,
-                    escolhido == null ? null : escolhido.getId(),
-                    DateTimeUtil.combinar(saiData.getText(), saiHora.getText()), saiRetirante.getText(),
+                    escolhido == null ? null : escolhido.getId(), dataHora, saiRetirante.getText(),
                     saiEmissor.getText(), saiFinalidade.getText(), saiObs.getText(), chaveSaida);
             if (!AlertUtil.confirmar("Confirmar a saída de " + pacotes + " pacote(s) fechado(s) e " + unidades
                     + " unidade(s) de \"" + saiMaterial.getValue().getNome() + "\"?")) {
@@ -445,11 +453,79 @@ public class MainController {
             if (de.isAfter(ate)) {
                 throw new RegraNegocioException("A data inicial não pode ser posterior à final.");
             }
-            tabelaConsumo.setPlaceholder(new Label("Nenhuma saída no período."));
-            Tarefas.executar(tabelaConsumo, () -> saidaService.consumo(de, ate),
-                    linhas -> tabelaConsumo.getItems().setAll(linhas));
+            boolean entradas = "Entradas".equals(relTipo.getValue());
+            tabelaConsumo.setPlaceholder(new Label(entradas ? "Nenhuma entrada no período." : "Nenhuma saída no período."));
+            if (entradas) {
+                cabecalhoRelatorio = List.of("Material", "Tipo", "Nº de entradas", "Pacotes recebidos", "Unidades por pacote");
+                Tarefas.executar(tabelaConsumo, () -> entradaService.entradasPorMaterial(de, ate), linhas -> {
+                    tabelaConsumo.getColumns().setAll(List.of(
+                            Tabelas.coluna("Material", 240, ConsumoMaterial::material),
+                            Tabelas.coluna("Tipo", 140, ConsumoMaterial::tipo),
+                            Tabelas.coluna("Nº de entradas", 120, ConsumoMaterial::saidas),
+                            Tabelas.coluna("Pacotes recebidos", 130, ConsumoMaterial::pacotes),
+                            Tabelas.coluna("Unidades por pacote", 150, ConsumoMaterial::unidades)));
+                    tabelaConsumo.getItems().setAll(linhas);
+                    prepararLinhasRelatorio(linhas);
+                });
+            } else {
+                cabecalhoRelatorio = List.of("Material", "Tipo", "Nº de saídas", "Pacotes fechados", "Unidades avulsas");
+                Tarefas.executar(tabelaConsumo, () -> saidaService.consumo(de, ate), linhas -> {
+                    tabelaConsumo.getColumns().setAll(List.of(
+                            Tabelas.coluna("Material", 240, ConsumoMaterial::material),
+                            Tabelas.coluna("Tipo", 140, ConsumoMaterial::tipo),
+                            Tabelas.coluna("Nº de saídas", 100, ConsumoMaterial::saidas),
+                            Tabelas.coluna("Pacotes fechados", 120, ConsumoMaterial::pacotes),
+                            Tabelas.coluna("Unidades avulsas", 120, ConsumoMaterial::unidades)));
+                    tabelaConsumo.getItems().setAll(linhas);
+                    prepararLinhasRelatorio(linhas);
+                });
+            }
         } catch (RegraNegocioException e) {
             AlertUtil.erro(e);
+        }
+    }
+
+    private void prepararLinhasRelatorio(List<ConsumoMaterial> linhas) {
+        linhasRelatorio = linhas.stream().map(l -> List.of(
+                l.material(), l.tipo(), String.valueOf(l.saidas()),
+                String.valueOf(l.pacotes()), String.valueOf(l.unidades()))).toList();
+    }
+
+    @FXML private void exportarRelatorio() {
+        String formato = switch (relFormato.getValue()) {
+            case "TXT" -> "txt";
+            case "PDF" -> "pdf";
+            case "Word" -> "rtf";
+            default -> "csv";
+        };
+        if (linhasRelatorio.isEmpty()) {
+            AlertUtil.erro(new RegraNegocioException("Gere o relatório antes de exportar."));
+            return;
+        }
+        String descricao = switch (formato) {
+            case "csv" -> "CSV (*.csv)";
+            case "txt" -> "Texto (*.txt)";
+            case "pdf" -> "PDF (*.pdf)";
+            default -> "Word (*.rtf)";
+        };
+        String extensao = formato;
+        FileChooser escolha = new FileChooser();
+        escolha.setTitle("Exportar relatório");
+        escolha.setInitialFileName(("Entradas".equals(relTipo.getValue()) ? "entradas-" : "saidas-") + LocalDate.now() + "." + extensao);
+        escolha.getExtensionFilters().add(new FileChooser.ExtensionFilter(descricao, "*." + extensao));
+        java.io.File destino = escolha.showSaveDialog(tituloTela.getScene().getWindow());
+        if (destino == null) return;
+        RelatorioExportador exportador = new RelatorioExportador();
+        try {
+            switch (formato) {
+                case "csv" -> exportador.csv(destino.toPath(), cabecalhoRelatorio, linhasRelatorio);
+                case "txt" -> exportador.txt(destino.toPath(), cabecalhoRelatorio, linhasRelatorio);
+                case "pdf" -> exportador.pdf(destino.toPath(), cabecalhoRelatorio, linhasRelatorio);
+                default -> exportador.rtf(destino.toPath(), cabecalhoRelatorio, linhasRelatorio);
+            }
+            AlertUtil.sucesso("Relatório exportado em " + formato.toUpperCase() + ".");
+        } catch (java.io.IOException e) {
+            AlertUtil.erro(new RegraNegocioException("Falha ao exportar o relatório: " + e.getMessage()));
         }
     }
 
@@ -588,14 +664,12 @@ public class MainController {
 
         TextField nome = new TextField(material.getNome());
         TextField tipo = new TextField(material.getTipo());
-        CheckBox ferramenta = new CheckBox("Ferramenta/máquina");
-        ferramenta.setSelected(material.isFerramentaMaquina());
         Button salvar = new Button("Salvar cadastro");
         salvar.getStyleClass().add("primario");
         Button excluir = new Button("Excluir material");
         excluir.getStyleClass().add("perigo");
         HBox acoes = new HBox(8, salvar, excluir);
-        VBox cadastro = new VBox(8, new Label("Nome"), nome, new Label("Tipo"), tipo, ferramenta, acoes);
+        VBox cadastro = new VBox(8, new Label("Nome"), nome, new Label("Tipo"), tipo, acoes);
         TitledPane edicao = new TitledPane("Editar cadastro do material", cadastro);
         edicao.setExpanded(false);
 
@@ -610,9 +684,8 @@ public class MainController {
         salvar.setOnAction(e -> {
             String n = nome.getText();
             String t = tipo.getText();
-            boolean f = ferramenta.isSelected();
             Tarefas.executar(salvar, () -> {
-                materialService.editar(materialId, n, t, f);
+                materialService.editar(materialId, n, t);
                 return true;
             }, ok -> {
                 modal.close();
@@ -638,17 +711,15 @@ public class MainController {
     @FXML private void cadastrarMaterial() {
         TextField nome = new TextField();
         TextField tipo = new TextField();
-        CheckBox ferramenta = new CheckBox("Ferramenta/máquina");
         Button salvar = new Button("Cadastrar");
         salvar.getStyleClass().add("primario");
         VBox corpo = Modais.coluna("Novo material",
-                new VBox(8, new Label("Nome"), nome, new Label("Tipo"), tipo, ferramenta), salvar);
+                new VBox(8, new Label("Nome"), nome, new Label("Tipo"), tipo), salvar);
         Dialog<ButtonType> modal = Modais.criar(tituloTela.getScene().getWindow(), "Novo material", corpo, 440);
         salvar.setOnAction(e -> {
             String n = nome.getText();
             String t = tipo.getText();
-            boolean f = ferramenta.isSelected();
-            Tarefas.executar(salvar, () -> materialService.cadastrar(n, t, f), m -> {
+            Tarefas.executar(salvar, () -> materialService.cadastrar(n, t), m -> {
                 modal.close();
                 esZerados.setSelected(true);
                 abrirEstoque();

@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class PacoteEstoqueTest {
 
     private static PacoteEstoque pacoteDe(int unidades) {
-        Material m = new Material("Papel Couchê", "Papel", false);
+        Material m = new Material("Papel Couchê", "Papel");
         return new PacoteEstoque(new EntradaEstoque(m, 1, unidades, "Ana", "Fornecedor",
                 LocalDateTime.now(), "", "chave"));
     }

@@ -32,6 +32,16 @@ psql -U postgres -d estoque_grafica -f sql/02_esquema.sql
 ```
 Pelo pgAdmin: crie o banco `estoque_grafica` e execute `02_esquema.sql` na Query Tool.
 
+### Atualizar bancos já criados
+
+Em todo banco já criado, inclusive o banco de teste, execute `sql/03_remover_ferramenta_maquina.sql` uma vez:
+
+```sql
+psql -U postgres -d estoque_grafica -f sql/03_remover_ferramenta_maquina.sql
+```
+
+Para o banco de teste, repita a execução substituindo `estoque_grafica` pelo nome do banco de teste. Não recrie tabelas nem execute em banco com dados sem autorização; o Hibernate com `hbm2ddl=update` não remove colunas existentes.
+
 ## 3. Configurar a conexão
 Copie `database.properties.example` para `database.properties` e ajuste usuário e senha.
 Alternativa: variáveis `ESTOQUE_DB_URL`, `ESTOQUE_DB_USER`, `ESTOQUE_DB_PASSWORD`.

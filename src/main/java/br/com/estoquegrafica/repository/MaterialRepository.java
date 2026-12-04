@@ -53,14 +53,14 @@ public class MaterialRepository implements Repositorio<Material> {
 
         var contagem = em.createQuery("select count(m) from Material m" + where, Long.class);
         var consulta = em.createQuery("select new br.com.estoquegrafica.repository.LinhaEstoque("
-                + "m.id, m.nome, m.tipo, m.ferramentaMaquina, "
+                + "m.id, m.nome, m.tipo, "
                 + "sum(case when p.status = br.com.estoquegrafica.model.StatusPacote.FECHADO then 1 else 0 end), "
                 + "sum(case when p.status = br.com.estoquegrafica.model.StatusPacote.ABERTO then 1 else 0 end), "
                 + "sum(case when p.status = br.com.estoquegrafica.model.StatusPacote.ABERTO "
                 + "then p.quantidadeAtual else 0 end), "
                 + "coalesce(sum(p.quantidadeAtual), 0)) "
                 + "from Material m left join PacoteEstoque p on p.material = m" + where
-                + " group by m.id, m.nome, m.nomeChave, m.tipo, m.ferramentaMaquina order by m.nomeChave",
+                + " group by m.id, m.nome, m.nomeChave, m.tipo order by m.nomeChave",
                 LinhaEstoque.class);
         if (porNome) {
             contagem.setParameter("nome", HistoricoRepository.contem(nome));

@@ -21,8 +21,9 @@ public class SaidaService {
         String retirante = Validacao.obrigatorio(d.retirante(), "Retirante", 120);
         String emissor = Validacao.obrigatorio(d.emissor(), "Emissor", 120);
         String finalidade = Validacao.obrigatorio(d.finalidade(), "Finalidade", 300);
-        String obs = Validacao.obrigatorio(d.observacoes(), "Observações", 1000);
-        Validacao.data(d.dataHora());
+        String obs = Validacao.limitado(d.observacoes(), "Observações", 1000);
+        LocalDateTime dataHora = d.dataHora() == null ? LocalDateTime.now() : d.dataHora();
+        Validacao.data(dataHora);
         if (d.materialId() == null) {
             throw new RegraNegocioException("Selecione um material.");
         }
@@ -39,12 +40,12 @@ public class SaidaService {
                 throw new RegraNegocioException("Esta saída já foi registrada.");
             }
             SaidaEstoque saida = new SaidaEstoque(material, d.pacotesFechados(), d.unidades(), retirante,
-                    emissor, d.dataHora(), finalidade, obs, d.chaveOperacao());
+                    emissor, dataHora, finalidade, obs, d.chaveOperacao());
             if (d.pacotesFechados() > 0) {
-                baixarFechados(em, material, d, saida);
+                baixarFechados(em, material, d, saida, dataHora);
             }
             if (d.unidades() > 0) {
-                baixarUnidades(em, material, d, saida);
+                baixarUnidades(em, material, d, saida, dataHora);
             }
             saidas.salvar(em, saida);
             return saida;
@@ -52,7 +53,7 @@ public class SaidaService {
     }
 
     private void baixarFechados(jakarta.persistence.EntityManager em, Material material, NovaSaida d,
-                                SaidaEstoque saida) {
+                                SaidaEstoque saida, LocalDateTime dataHora) {
         List<PacoteEstoque> fechados =
                 pacotes.bloquearPorStatus(em, material, StatusPacote.FECHADO, d.pacotesFechados());
         if (fechados.size() < d.pacotesFechados()) {
@@ -60,7 +61,7 @@ public class SaidaService {
                     + " pacote(s) fechado(s) de \"" + material.getNome() + "\".");
         }
         for (PacoteEstoque p : fechados) {
-            validarData(p, d.dataHora());
+            validarData(p, dataHora);
             int conteudo = p.getQuantidadeAtual();
             p.baixarFechado();
             saida.adicionarItem(p, conteudo, true);
@@ -68,7 +69,7 @@ public class SaidaService {
     }
 
     private void baixarUnidades(jakarta.persistence.EntityManager em, Material material, NovaSaida d,
-                                SaidaEstoque saida) {
+                                SaidaEstoque saida, LocalDateTime dataHora) {
         List<PacoteEstoque> abertos;
         if (d.pacoteAbertoId() != null) {
             PacoteEstoque p = em.find(PacoteEstoque.class, d.pacoteAbertoId(), LockModeType.PESSIMISTIC_WRITE);
@@ -95,7 +96,7 @@ public class SaidaService {
             if (restante == 0) {
                 break;
             }
-            validarData(p, d.dataHora());
+            validarData(p, dataHora);
             int retirar = Math.min(restante, p.getQuantidadeAtual());
             p.retirarUnidades(retirar);
             saida.adicionarItem(p, retirar, false);

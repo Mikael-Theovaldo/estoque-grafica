@@ -9,7 +9,6 @@ CREATE TABLE IF NOT EXISTS material (
     nome                VARCHAR(150) NOT NULL,
     nome_chave          VARCHAR(150) NOT NULL UNIQUE,
     tipo                VARCHAR(80)  NOT NULL,
-    ferramenta_maquina  BOOLEAN      NOT NULL,
     ativo               BOOLEAN      NOT NULL,
     data_cadastro       TIMESTAMP(6) NOT NULL
 );

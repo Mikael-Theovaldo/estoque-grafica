@@ -33,7 +33,7 @@ public class EntradaService {
             }
             Material material = materiais.buscarPorNome(em, nome).orElse(null);
             if (material == null) {
-                material = new Material(nome, tipo, d.ferramentaMaquina());
+                material = new Material(nome, tipo);
                 materiais.salvar(em, material);
             } else {
                 material = materiais.bloquear(em, material.getId()).orElseThrow();
@@ -51,6 +51,12 @@ public class EntradaService {
             }
             return entrada;
         });
+    }
+
+    public java.util.List<br.com.estoquegrafica.repository.ConsumoMaterial> entradasPorMaterial(
+            java.time.LocalDate de, java.time.LocalDate ate) {
+        return JPAUtil.consultar(em -> entradas.entradasPorMaterial(em,
+                de.atStartOfDay(), ate.plusDays(1).atStartOfDay()));
     }
 
     public Pagina<EntradaEstoque> historico(Filtro filtro, int pagina, int tamanho) {

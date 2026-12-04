@@ -11,20 +11,20 @@ import java.util.Optional;
 public class MaterialService {
     private final MaterialRepository materiais = new MaterialRepository();
 
-    public Material cadastrar(String nome, String tipo, boolean ferramentaMaquina) {
+    public Material cadastrar(String nome, String tipo) {
         String n = Validacao.obrigatorio(nome, "Material", 150);
         String t = Validacao.obrigatorio(tipo, "Tipo", 80);
         return JPAUtil.emTransacao(em -> {
             if (materiais.buscarPorNome(em, n).isPresent()) {
                 throw new RegraNegocioException("Já existe um material chamado \"" + n + "\".");
             }
-            Material m = new Material(n, t, ferramentaMaquina);
+            Material m = new Material(n, t);
             materiais.salvar(em, m);
             return m;
         });
     }
 
-    public void editar(Long id, String nome, String tipo, boolean ferramentaMaquina) {
+    public void editar(Long id, String nome, String tipo) {
         String n = Validacao.obrigatorio(nome, "Material", 150);
         String t = Validacao.obrigatorio(tipo, "Tipo", 80);
         JPAUtil.emTransacao(em -> {
@@ -35,7 +35,6 @@ public class MaterialService {
             });
             m.setNome(n);
             m.setTipo(t);
-            m.setFerramentaMaquina(ferramentaMaquina);
             return m;
         });
     }

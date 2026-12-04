@@ -34,7 +34,7 @@ class EstoqueIntegracaoTest {
     private static String chave() { return UUID.randomUUID().toString(); }
 
     private Long entrada(String nome, int pacotes, int unidades) {
-        return entradas.registrar(new NovaEntrada(nome, "Papel", false, pacotes, unidades, LocalDateTime.now(),
+        return entradas.registrar(new NovaEntrada(nome, "Papel", pacotes, unidades, LocalDateTime.now(),
                 "Ana", "Fornecedor", "", chave())).getMaterial().getId();
     }
 
@@ -119,9 +119,9 @@ class EstoqueIntegracaoTest {
     }
 
     @Test void crudDeMaterial() {
-        Material m = materiais.cadastrar(nome(), "Outros", true);
+        Material m = materiais.cadastrar(nome(), "Outros");
         String novo = nome();
-        materiais.editar(m.getId(), novo, "Ferramenta", true);
+        materiais.editar(m.getId(), novo, "Ferramenta");
         assertEquals("Ferramenta", materiais.porNome(novo).orElseThrow().getTipo());
         assertTrue(materiais.excluir(m.getId()));
         assertTrue(materiais.porNome(novo).isEmpty());

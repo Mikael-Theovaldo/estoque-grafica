@@ -16,9 +16,6 @@ public class Material extends EntidadeBase {
     @Column(nullable = false, length = 80)
     private String tipo;
 
-    @Column(name = "ferramenta_maquina", nullable = false)
-    private boolean ferramentaMaquina;
-
     @Column(nullable = false)
     private boolean ativo = true;
 
@@ -27,10 +24,9 @@ public class Material extends EntidadeBase {
 
     protected Material() { }
 
-    public Material(String nome, String tipo, boolean ferramentaMaquina) {
+    public Material(String nome, String tipo) {
         setNome(nome);
         this.tipo = tipo;
-        this.ferramentaMaquina = ferramentaMaquina;
     }
 
     public static String chaveDe(String nome) {
@@ -44,8 +40,6 @@ public class Material extends EntidadeBase {
     }
     public String getTipo() { return tipo; }
     public void setTipo(String tipo) { this.tipo = tipo; }
-    public boolean isFerramentaMaquina() { return ferramentaMaquina; }
-    public void setFerramentaMaquina(boolean valor) { this.ferramentaMaquina = valor; }
     public boolean isAtivo() { return ativo; }
     public void setAtivo(boolean ativo) { this.ativo = ativo; }
     public LocalDateTime getDataCadastro() { return dataCadastro; }
